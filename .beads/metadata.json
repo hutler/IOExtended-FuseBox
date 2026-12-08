@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "IOExtended_FuseBox",
+  "project_id": "fe3d67b1-2135-452c-a198-956e47e14d6c"
+}
