@@ -176,21 +176,27 @@ void ASignalHallHUD::DrawHUD()
 	const FLinearColor Muted(0.42f, 0.58f, 0.60f);
 	const FLinearColor Accent(1.0f, 0.57f, 0.18f);
 	DrawRect(FLinearColor(0.012f, 0.026f, 0.032f, 0.96f), 0, 0, Canvas->ClipX, 94 * Scale);
-	const bool FusePuzzle = GetWorld()->GetMapName().EndsWith(TEXT("FuseBox"));
+	const bool SetWalkthrough = GetWorld()->GetMapName().EndsWith(TEXT("FuseBoxSet"));
+	const bool FusePuzzle = SetWalkthrough || GetWorld()->GetMapName().EndsWith(TEXT("FuseBox"));
 	FString Title=TEXT("IOExtended  /  Signal Hall");
 	FString Subtitle=TEXT("OnPressed  >  Hall.Lights  >  TurnOff");
 	FString Readout=FString::Printf(TEXT("%02d / %02d   LIT"), State.Lit, State.Members);
 	FString Controls=TEXT("[ E ]  Switch off      [ R ]  Restore      [ F5 / F9 ]  Save / Load (host)");
 	if (FusePuzzle)
 	{
-		Title=TEXT("IOExtended  /  Fuse Box");
-		Controls=TEXT("[ E ]  Insert fuse      [ R ]  Toggle power      [ F5 / F9 ]  Save / Load (host)");
+		Title = SetWalkthrough ? TEXT("FuseBox  /  Set and Compare") : TEXT("IOExtended  /  Fuse Box");
+		Controls = SetWalkthrough
+			? TEXT("[ E ]  Insert fuse      [ R ]  Reset fuses")
+			: TEXT("[ E ]  Insert fuse      [ R ]  Toggle power      [ F5 / F9 ]  Save / Load (host)");
 		TActorIterator<AIOVariables> Box(GetWorld());
-		FIOValue Fuses,Required,Power;
-		if (Box && Box->GetVariable(TEXT("Fuses"),Fuses) && Box->GetVariable(TEXT("Required"),Required) && Box->GetVariable(TEXT("PowerOn"),Power))
+		FIOValue Fuses, Required, Power;
+		if (Box && Box->GetVariable(TEXT("Fuses"), Fuses) && Box->GetVariable(TEXT("Required"), Required))
 		{
-			Subtitle=Power.BoolValue ? TEXT("Power ON   /   Fuse count enables the door") : TEXT("Power OFF   /   Interlock holds the door closed");
-			Readout=FString::Printf(TEXT("%d / %d   FUSES"),Fuses.IntValue,Required.IntValue);
+			Readout = FString::Printf(TEXT("%d / %d   FUSES"), Fuses.IntValue, Required.IntValue);
+			if (SetWalkthrough)
+				Subtitle = TEXT("Set.Fuses  >  Changed.Fuses  >  Compare.Test  >  Door.SetOpen");
+			else if (Box->GetVariable(TEXT("PowerOn"), Power))
+				Subtitle = Power.BoolValue ? TEXT("Power ON   /   Fuse count enables the door") : TEXT("Power OFF   /   Interlock holds the door closed");
 		}
 	}
 	DrawText(Title, Ink, Margin, 12 * Scale, GEngine->GetMediumFont(), 2.15f * Scale);

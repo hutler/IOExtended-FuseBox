@@ -1,38 +1,45 @@
 # FuseBox
 
-An access door needs three fuses and electrical power. The level stores both conditions on a placed I/O Variables actor and reevaluates the door whenever either changes.
+Press **E** to install a fuse. Each socket writes an absolute count to an **I/O Variables** actor. **I/O Compare** reads that count and opens the access door on the third fuse. The puzzle is wired on placed actors in the level editor.
 
-**Unreal Engine 5.8.4 · IOExtended 0.4.0** · [Plugin](https://github.com/hutler/IOExtended) · [По-русски](#по-русски)
+**Unreal Engine 5.8.4 · IOExtended 0.4.3** · [Plugin](https://github.com/hutler/IOExtended) · [По-русски](#по-русски)
 
-![Three fuses are installed. Enabling power opens the door.](media/fuse-box.gif)
+![Three presses of E in FuseBoxSet. Each socket lights up as its fuse is installed. The door opens at 3/3.](media/fuse-set.gif)
 
-## Open the project
+## Play in the editor
 
-1. Clone or download this repository. Install **Unreal Engine 5.8.4** and its C++ toolchain. On Windows, use Visual Studio 2022 with **Game development with C++**.
-2. Download the matching plugin source and extract it next to `IOExtendedDemo.uproject` so that the descriptor is at `Plugins/IOExtended/IOExtended.uplugin`. [Plugin source ZIP](https://github.com/hutler/IOExtended/releases/download/v0.4.0/IOExtended-0.4.0-Source.zip)
-3. Open `IOExtendedDemo.uproject` and allow Unreal to build the C++ modules. The editor opens `/Game/Maps/FuseBox` automatically.
+1. Install Unreal Engine 5.8.4 and its C++ toolchain. On Windows, use Visual Studio 2022 with **Game development with C++**.
+2. Download the matching [plugin source ZIP](https://github.com/hutler/IOExtended/releases/download/v0.4.3/IOExtended-0.4.3-Source.zip) and extract it under the project’s `Plugins` folder. The descriptor should be at `Plugins/IOExtended/IOExtended.uplugin`.
+3. Open `IOExtendedDemo.uproject` and let Unreal build the project. It opens `/Game/Maps/FuseBoxSet`. Open **Window → IOExtended Trace** and start **Play In Editor**.
+4. Press **E** once per socket. At **1/3** and **2/3** the door stays closed. At **3/3** it opens. Another **E** leaves the count at three. **R** resets the count, clears the indicators and closes the door.
 
-## Try it
+## Read the third press in Trace
 
-Press **E** three times. The HUD shows **3 / 3** and the door stays closed. Press **R** to turn on power and open the door. Press **R** again to cut power and close it. On the host, **F5 / F9** save and load the puzzle.
+After the third press, find `FuseBox.Set.Fuses(3)` and note its chain number. Enter that number with the `#` prefix in the filter, scroll to the end and select the delivery to **Door**. The chain number varies between runs.
 
-## Inspect the wiring
+- **Delivered** · `Socket 3.True → FuseBox.Set.Fuses(3)` writes the Integer.
+- **Changed** · `Fuses: 2 → 3` records the old and new values.
+- **Delivered** · `FuseBox.Changed.Fuses → Compare.Test` triggers the comparison. Its left operand reads `FuseBox.Fuses`. Its right operand reads `FuseBox.Required`, set to 3.
+- **Evaluated** · `Compare` reports `Comparison = true`. The next **Delivered** row shows `Compare.True → Door.SetOpen(true)`. On the first two presses the same actor reports false and sends `SetOpen(false)`.
 
-1. Select **FuseBox**. Its definitions are `Fuses` (Integer, initially 0), `Required` (Integer, initially 3) and `PowerOn` (Bool, initially false). The pickup calls `Add.Fuses(1)`. The power switch calls `Toggle.PowerOn`. **Save** is enabled on Fuses and PowerOn.
-2. Select **Enough fuses**. The `Changed.Fuses` and `Changed.PowerOn` outputs both call its `Test` input. It compares `Fuses >= Required`.
-3. Select **Power interlock**. A true comparison calls its Boolean Gate. The gate reads `PowerOn` and sends `SetOpen(true)` or `SetOpen(false)` to the door. A false comparison also closes the door.
-4. Open **Window → IOExtended Trace**. Look for **Changed** to see a previous and current value, then **Evaluated** to see the branch the signal took.
+![The live Unreal Editor Trace tab on the third press, with the change, comparison and selected door delivery.](media/fuse-set-trace.png)
 
-[Build the puzzle from scratch](BUILD.md)
+[Recreate the Set and Compare wiring](BUILD.md#wire-set-and-compare) · [Trace on the second press](media/fuse-set-trace-two.png)
 
-## Verify in the editor
+## Power interlock level
 
-Enter `Automation RunTests IOExtended.PIE.FuseBox` in the Output Log. View the result in **Tools → Test Automation**.
+Open `/Game/Maps/FuseBox` to try the other circuit. **E** adds a fuse with `Add.Fuses(1)`. The door requires both three fuses and electrical power. **R** toggles the power. **F5 / F9** save and load on the host. [Build the interlock](BUILD.md#build-the-power-interlock) · [Watch it in PIE](media/fuse-box.gif)
+
+## Verify
+
+Enter `Automation RunTests IOExtended.PIE.FuseBox` in the Output Log to exercise both maps. The Set test checks the count, the three socket indicators, the door and the ordered Trace events. It also checks a fourth insertion and two consecutive resets.
 
 ## По-русски
 
-Откройте проект в UE 5.8.4 с установленным набором инструментов C++. Распакуйте исходники плагина версии 0.4.0 в папку `Plugins` рядом с `.uproject`. При первом открытии согласитесь на сборку модулей.
+Откройте `IOExtendedDemo.uproject` в UE 5.8.4 с исходниками плагина 0.4.3 в `Plugins/IOExtended`. На стартовой карте **FuseBoxSet** откройте **Window → IOExtended Trace**, запустите PIE и трижды нажмите **E**. Три гнезда по очереди записывают **1**, **2** и **3** через `Set.Fuses`. **R** очищает гнёзда и закрывает дверь.
 
-Три нажатия **E** устанавливают предохранители. При счёте **3/3** дверь остаётся закрытой до нажатия **R**. Повторное R снимает питание и закрывает дверь. Остановите PIE и выберите **FuseBox**, **Enough fuses** и **Power interlock**, чтобы разобрать связи.
+Чтобы собрать проверку, в **Definitions** контейнера **FuseBox** создайте `Fuses` типа Integer со значением 0 и `Required` типа Integer со значением 3. Соедините `Changed.Fuses` со входом `Compare.Test`. У **Compare** выберите **Equal** и **Use Variable** у обоих операндов. Слева укажите `FuseBox.Fuses`, справа — `FuseBox.Required`. Выходы **True** и **False** подключите к `Door.SetOpen` с соответствующим литералом Bool.
+
+После второго **E** в Trace видно `Fuses: 1 → 2`, `Comparison = false` и `SetOpen(false)`. После третьего — `Fuses: 2 → 3`, `Comparison = true` и доставку `SetOpen(true)`. Выберите номер цепочки третьего нажатия, чтобы проследить её от гнезда до двери. На второй карте **FuseBox** действует отдельная блокировка по питанию.
 
 [MIT license](LICENSE) · [IOExtended documentation](https://github.com/hutler/IOExtended/tree/main/docs)
